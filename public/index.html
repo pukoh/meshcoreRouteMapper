@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>MeshCore Route Mapper</title>
+	<meta name="description" content="Plot a MeshCore route on a map from node names or keys, within the region you choose.">
+	<link rel="icon" href="icon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="app.js"></script>
+</head>
+<body>
+	<main id="map" aria-label="Map"></main>
+
+	<section id="panel" aria-label="Route">
+		<h1>Route by node names or keys</h1>
+		<form id="form">
+			<label for="region">Region</label>
+			<select id="region" disabled><option>Loading nodes…</option></select>
+
+			<label for="route">Nodes, in route order</label>
+			<div class="field">
+				<textarea id="route" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="e.g. Hilltop Repeater, 3dae, bf83e1" aria-describedby="hint" aria-controls="suggestions"></textarea>
+				<ul id="suggestions" role="listbox" aria-label="Matching nodes" hidden></ul>
+			</div>
+			<p id="hint">Names or the start of a public key, separated by commas.</p>
+
+			<div class="actions">
+				<button type="submit" id="draw" disabled>Draw route</button>
+				<button type="button" id="clear" class="quiet">Clear</button>
+				<button type="button" id="share" class="quiet" hidden>Copy link</button>
+			</div>
+		</form>
+
+		<p id="message" role="status"></p>
+		<ol id="hops"></ol>
+		<footer id="updated"></footer>
+	</section>
+</body>
+</html>
