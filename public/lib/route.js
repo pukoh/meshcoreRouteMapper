@@ -40,20 +40,23 @@ export const nodesInRegion = (nodes, region, regions) => {
 	return nodes.filter(node => node.country === region);
 };
 
-// Every node an entry may mean: those with exactly that name, else those whose key starts with it (repeaters and room servers first),
-// else those whose name contains it. The most recently heard come first.
+// Whole bytes in hex ("abba"), as paths in MeshCore are written with 1, 2 or 3 bytes per hop.
+export const isKeyToken = token => (/^(?:[0-9a-f]{2}){1,32}$/i).test(token.trim());
+
+// Every node an entry may mean: those with exactly that name, else for a key those that start with it (repeaters and room servers first),
+// and for other text those whose name contains it. A key is never looked for inside names: "abba" is not "Cabbage Repeater".
+// The most recently heard come first.
 export const findCandidates = (token, nodes) => {
 	const lower = token.trim().toLowerCase();
 	if (!lower) return [];
 
 	let found = nodes.filter(node => node.lower === lower);
-	if (!found.length && (/^[0-9a-f]{2,64}$/).test(lower)) {
+	if (!found.length && isKeyToken(lower)) {
 		const prefix = lower.slice(0, KEY_LENGTH);
 		const byKey = nodes.filter(node => node.key.startsWith(prefix));
 		const forwarding = byKey.filter(node => FORWARDING_TYPES.includes(node.type));
 		found = forwarding.length ? forwarding : byKey;
-	}
-	if (!found.length) found = nodes.filter(node => node.lower.includes(lower));
+	} else if (!found.length) found = nodes.filter(node => node.lower.includes(lower));
 
 	return found.sort((a, b) => b.seenDay - a.seenDay);
 };

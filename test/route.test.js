@@ -47,6 +47,17 @@ test('a key prefix prefers the nodes that forward packets, a full key still find
 	assert.equal(findCandidates(`bb00000000000002${'0'.repeat(48)}`, nodes)[0].name, 'Pocket');
 });
 
+test('a key is not looked for inside names, but an exact name and other text are', () => {
+	const list = readNodes([
+		['ce799a0000000000', 'Cabbage Repeater', 2, -23.3, 150.6, 100, 'AU-QLD'],
+		['5500000000000000', 'Cafe', 2, -27, 152, 100, 'AU-QLD'],
+	]);
+	assert.deepEqual(findCandidates('ABBA', list), []);
+	assert.equal(findCandidates('cafe', list)[0].name, 'Cafe');
+	assert.equal(findCandidates('cabbage', list)[0].name, 'Cabbage Repeater');
+	assert.equal(findCandidates('CE79', list)[0].name, 'Cabbage Repeater');
+});
+
 test('two hops in a row are never the same node when another one fits', () => {
 	const [first, second] = keysOf('aa, aa');
 	assert.notEqual(first, second);

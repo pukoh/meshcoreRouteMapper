@@ -7,7 +7,7 @@ A fork of [meshcore-profiles/map](https://github.com/meshcore-profiles/map), cut
 ## How it works
 
 - **Region:** the whole world, a continent, a country, or a state (Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa and the US). Only nodes there are used.
-- **Nodes:** names, or the start of a public key (2 characters or more), separated by commas, `>` or new lines. An exact name wins over a key, and a key over a part of a name.
+- **Nodes:** names, or the start of a public key (2 characters or more), separated by commas, `>` or new lines. An exact name wins over a key. Text that reads as a key (an even number of the characters 0-9 and a-f, like `ABBA`) is not looked for inside other names; anything else may be a part of a name.
 - **Several matches:** the page picks the combination that makes the shortest route, and lists the others so you can choose. This is a guess, since packets do not always take the shortest way.
 - **Links:** "Copy link" shares the route together with its region.
 

@@ -1,5 +1,5 @@
 import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup } from './vendor/maplibre/maplibre-gl.mjs';
-import { buildRoute, formatDistance, lastToken, LONG_HOP_METERS, nodesInRegion, readNodes, replaceLastToken, replaceToken, splitTokens, suggest, tokenFor } from './lib/route.js';
+import { buildRoute, formatDistance, isKeyToken, lastToken, LONG_HOP_METERS, nodesInRegion, readNodes, replaceLastToken, replaceToken, splitTokens, suggest, tokenFor } from './lib/route.js';
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const REGION_KEY = 'routeMapperRegion';
@@ -68,7 +68,8 @@ const lastHeard = node => {
 	return `heard ${days} ${days === 1 ? 'day' : 'days'} ago`;
 };
 
-const describe = node => `${TYPE_NAMES[node.type] ?? 'Node'} ${node.key.slice(0, 6)}, ${regionName(node.region)}, ${lastHeard(node)}`;
+// Keys are shown as long as they were typed, and with 2 bytes elsewhere.
+const describe = (node, keyLength = 4) => `${TYPE_NAMES[node.type] ?? 'Node'} ${node.key.slice(0, keyLength).toUpperCase()}, ${regionName(node.region)}, ${lastHeard(node)}`;
 
 const fillRegions = () => {
 	const count = {};
@@ -125,10 +126,11 @@ const showOnMap = hops => {
 	if (!map) return;
 
 	map.getSource('route')?.setData(line);
-	marks = found.map(({ node, number }) => {
+	marks = found.map(hop => {
+		const { node, number } = hop;
 		const element = make('div', 'stop', number);
 		const content = make('div');
-		content.append(make('strong', 'name', node.name), make('span', 'detail', describe(node)));
+		content.append(make('strong', 'name', node.name), make('span', 'detail', describe(node, keyLengthOf(hop))));
 		const popup = new Popup({ offset: 16 }).setDOMContent(content);
 		return new Marker({ element }).setLngLat([node.lon, node.lat]).setPopup(popup).addTo(map);
 	});
@@ -138,11 +140,14 @@ const showOnMap = hops => {
 	map.fitBounds(bounds, { padding: 60, maxZoom: 13, animate: !reducedMotion.matches });
 };
 
+const keyLengthOf = hop => isKeyToken(hop.token) ? Math.min(12, Math.max(4, hop.token.length)) : 4;
+
 const missingNote = hop => {
 	if (hop.status === 'vague') return `${hop.candidates.length.toLocaleString()} nodes match. Type more of the name or key.`;
 
 	const elsewhere = nodes === allNodes ? 0 : buildRoute(hop.token, allNodes).hops[0].candidates.length;
-	return `Not found in ${selectedRegionName()}.${elsewhere ? ` ${elsewhere.toLocaleString()} ${elsewhere === 1 ? 'match' : 'matches'} elsewhere.` : ''}`;
+	const what = isKeyToken(hop.token) ? 'No node with this key' : 'Not found';
+	return `${what} in ${selectedRegionName()}.${elsewhere ? ` ${elsewhere.toLocaleString()} ${elsewhere === 1 ? 'match' : 'matches'} elsewhere.` : ''}`;
 };
 
 const hopItem = (hop, index) => {
@@ -158,14 +163,14 @@ const hopItem = (hop, index) => {
 		return item;
 	}
 
-	body.append(make('span', 'name', hop.node.name), make('span', 'detail', describe(hop.node)));
+	body.append(make('span', 'name', hop.node.name), make('span', 'detail', describe(hop.node, keyLengthOf(hop))));
 	if (hop.meters !== null) row.append(make('span', 'meters', formatDistance(hop.meters)));
 	if (hop.meters > LONG_HOP_METERS) body.append(make('p', 'note', 'Very long hop. This may be the wrong node, so check the region.'));
 
 	if (hop.candidates.length > 1) {
 		const select = make('select', 'others');
 		select.setAttribute('aria-label', `Node for ${hop.token}`);
-		select.append(...hop.candidates.map((node, i) => new Option(`${node.name}, ${describe(node)}`, i, false, node === hop.node)));
+		select.append(...hop.candidates.map((node, i) => new Option(`${node.name}, ${describe(node, Math.max(6, keyLengthOf(hop)))}`, i, false, node === hop.node)));
 		select.addEventListener('change', () => {
 			// The key pins the choice, also in a copied link.
 			input.value = replaceToken(input.value, index, hop.candidates[select.value].key);
